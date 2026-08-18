@@ -130,6 +130,8 @@ Then either:
 
 Optionally tune `NEXT_PUBLIC_LIVE_POLL_MS` (default `20000`). When configured, the app serves live teams/venues/fixtures/scores and falls back to seed if the API is unreachable.
 
+> **Archive mode (current default).** The tournament is over, so this whole section is dormant: `NEXT_PUBLIC_ARCHIVE_MODE` defaults to on, which stops all upstream API calls, client polling, alert scanning and Web Push, and both the GitHub Actions and Vercel crons are switched off. Set `NEXT_PUBLIC_ARCHIVE_MODE=0` and restore the two cron schedules (`.github/workflows/match-alerts.yml`, `vercel.json`) to run live again.
+
 ---
 
 ## 7. Optional — Anthropic (AI host commentary)

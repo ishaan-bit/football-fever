@@ -104,7 +104,19 @@ Open <http://localhost:3000>. With an empty `.env.local`, you get the full demo�
 
 Copy `.env.example` → `.env.local`. **Every value is optional.** Grouped by integration:
 
+### Archive mode
+The World Cup is over, so the app ships **frozen at its end state**: every page,
+game and room still works, but nothing runs on a schedule — no upstream API
+calls, no `/api/matches` polling, no alert scanning, no Web Push, and both crons
+(GitHub Actions + Vercel) are switched off. See [`src/lib/archive.ts`](src/lib/archive.ts).
+
+| Var | Description |
+| --- | --- |
+| `NEXT_PUBLIC_ARCHIVE_MODE` | On by default. Set `0` to wake every background task back up |
+
 ### World Cup 2026 data API
+Dormant while archive mode is on.
+
 | Var | Description |
 | --- | --- |
 | `WORLDCUP_API_BASE_URL` | API base. Default `https://worldcup26.ir` |

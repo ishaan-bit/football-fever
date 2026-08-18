@@ -1,3 +1,5 @@
+import { archived } from "./archive";
+
 /**
  * Centralized, typed environment access + feature detection.
  * The golden rule of this app: it must run with ZERO secrets. Every integration
@@ -59,9 +61,11 @@ export const env = {
 export const features = {
   /** True when the World Cup API base URL is set. The public endpoints
    *  (/get/games, /get/teams, /get/stadiums) need no auth, so live data is
-   *  available whenever a base URL exists — a token only unlocks private ones. */
+   *  available whenever a base URL exists — a token only unlocks private ones.
+   *  Archive mode forces this off: the tournament is over, so the bundled
+   *  dataset is the record and no upstream request is ever made. */
   get worldcupApi() {
-    return Boolean(env.worldcup.baseUrl);
+    return !archived && Boolean(env.worldcup.baseUrl);
   },
   /** True when auth credentials are configured (unlocks any private endpoints). */
   get liveData() {

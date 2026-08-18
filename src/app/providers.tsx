@@ -6,12 +6,16 @@ import { Toaster } from "@/components/ui/sonner";
 import { useUiStore } from "@/stores/ui";
 import { useUserStore } from "@/stores/user";
 import { setLiveMatches } from "@/lib/data/live-store";
+import { archived } from "@/lib/archive";
 
 /** Fetches the live World Cup feed on mount and polls it, populating the
  *  client match override that getMatches()/getMatch() read from. Silently
- *  degrades to the seed dataset if the endpoint is unavailable. */
+ *  degrades to the seed dataset if the endpoint is unavailable.
+ *  Dormant in archive mode — the tournament finished, so the bundled dataset is
+ *  final and there is nothing left to refresh. */
 function LiveData() {
   React.useEffect(() => {
+    if (archived) return;
     let active = true;
     const load = async () => {
       try {

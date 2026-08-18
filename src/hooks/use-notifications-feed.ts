@@ -4,6 +4,7 @@ import { useUserStore } from "@/stores/user";
 import { useNotificationStore } from "@/stores/notifications";
 import type { NotifEventDTO } from "@/lib/notifications/client";
 import { firebaseEnabled } from "@/lib/firebase/config";
+import { archived } from "@/lib/archive";
 import { toast } from "@/components/ui/sonner";
 
 /** How often an active client runs the scheduler scan. */
@@ -15,7 +16,9 @@ const SCAN_MS = 3 * 60_000;
  *  - surfaces match alerts (kickoff soon / full-time score) + social pings as an
  *    in-app toast, the bell, and an OS notification when permission is granted,
  *  - runs an idempotent, client-driven scan so alerts fire without a server cron.
- * Dormant when Firebase isn't configured.
+ * Dormant when Firebase isn't configured. In archive mode the scan and the push
+ * upkeep stop entirely — the bell still shows the tournament's alert history and
+ * live social pings, but no new match alerts are ever generated or pushed.
  */
 export function useNotificationsFeed() {
   const profile = useUserStore((s) => s.profile);
@@ -94,27 +97,30 @@ export function useNotificationsFeed() {
   // If OS alerts were already granted, keep this device's push subscription
   // registered (endpoints rotate; the stored copy must stay current).
   useEffect(() => {
-    if (!firebaseEnabled) return;
+    if (!firebaseEnabled || archived) return;
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
     import("@/lib/push/client").then(({ ensurePushSubscription }) =>
       ensurePushSubscription({ id: prof.current.id, name: prof.current.name })
     );
   }, [profile.id, profile.name]);
 
-  // Realtime feed + client-driven scheduler scan.
+  // Realtime feed + client-driven scheduler scan (retired in archive mode).
   useEffect(() => {
     if (!firebaseEnabled) return;
     let stopped = false;
     let unsub = () => {};
-    let scanTimer: ReturnType<typeof setInterval>;
+    let scanTimer: ReturnType<typeof setInterval> | undefined;
     let announced = false; // first snapshot is backlog → silent
 
     import("@/lib/firebase/notifications").then((notif) => {
       if (stopped) return;
-      notif.scanAndPublish();
-      scanTimer = setInterval(() => {
-        if (!(typeof document !== "undefined" && document.hidden)) notif.scanAndPublish();
-      }, SCAN_MS);
+      // The tournament is over: read the feed, never write to it.
+      if (!archived) {
+        notif.scanAndPublish();
+        scanTimer = setInterval(() => {
+          if (!(typeof document !== "undefined" && document.hidden)) notif.scanAndPublish();
+        }, SCAN_MS);
+      }
       unsub = notif.subscribeNotifications((events) => {
         for (const e of events) surfaceRef.current(e, announced);
         announced = true;

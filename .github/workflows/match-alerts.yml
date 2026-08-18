@@ -1,16 +1,24 @@
-# Frequent scheduler for match alerts. Vercel Hobby only allows a daily cron,
-# so this free GitHub Actions cron drives the scan often enough for "kicks off
-# in an hour" pings and full-time scores — including Web Push to devices with
-# the app fully closed. The endpoint is public, idempotent and deduped, so
-# overlapping runs (or client-driven scans) are harmless.
+# Match-alert scheduler — RETIRED.
 #
-# Note: GitHub may delay scheduled runs by a few minutes under load, and
-# auto-disables schedules after 60 days without repo activity.
+# The World Cup is over and the app is frozen at its end state, so this cron is
+# switched off: it consumed GitHub Actions minutes every 10 minutes to drive
+# /api/notifications/scan (kickoff-soon pings, full-time scores, Web Push to
+# closed apps). Nothing on a schedule runs any more; the app itself is fully
+# functional without it.
+#
+# The endpoint now short-circuits in archive mode (src/lib/archive.ts), so even
+# a manual run below is a harmless no-op until archive mode is switched off.
+#
+# To bring it back for the next tournament:
+#   1. set NEXT_PUBLIC_ARCHIVE_MODE=0 in the Vercel project env,
+#   2. restore the schedule trigger below:
+#        schedule:
+#          - cron: "*/10 * * * *"
+#   3. restore the daily Vercel cron in vercel.json:
+#        "crons": [{ "path": "/api/notifications/scan", "schedule": "0 12 * * *" }]
 name: match-alerts
 
 on:
-  schedule:
-    - cron: "*/10 * * * *"
   workflow_dispatch: {}
 
 jobs:
